@@ -1,0 +1,739 @@
+
+
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>🎯 Tic Tac Toe - Lawan Komputer</title>
+<style>
+  /* Reset & fonts */
+  :root{
+    --bg1:#05060a;
+    --neon-blue: #00d1ff;
+    --neon-purple:#a55bff;
+    --card-bg: rgba(255,255,255,0.03);
+    --glass: rgba(255,255,255,0.03);
+    --accent: linear-gradient(90deg,var(--neon-blue),var(--neon-purple));
+    --glow: 0 8px 30px rgba(165,91,255,0.12), 0 0 40px rgba(0,209,255,0.05);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(1200px 400px at 10% 20%, rgba(0,209,255,0.04), transparent 8%),
+      radial-gradient(1000px 400px at 90% 80%, rgba(165,91,255,0.04), transparent 8%),
+      var(--bg1);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    color: #e9eef8;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:4vh 4vw;
+  }
+
+  /* Container */
+  .container{
+    width:min(700px, 96vw);
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:18px;
+    padding: clamp(16px,3.5vw,28px);
+    box-shadow: var(--glow);
+    display:flex;
+    flex-direction:column;
+    gap:1rem;
+    align-items:stretch;
+    position:relative;
+    overflow:hidden;
+  }
+
+  /* Header */
+  .header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:1rem;
+  }
+  .title{
+    display:flex;
+    align-items:center;
+    gap:.6rem;
+    font-weight:700;
+    font-size: clamp(18px,3.2vw,28px);
+    letter-spacing:0.3px;
+    text-shadow: 0 2px 20px rgba(0,209,255,0.07);
+  }
+  .title .emoji{filter:drop-shadow(0 6px 18px rgba(165,91,255,0.08));}
+
+  /* Sound toggle */
+  .controls{
+    display:flex;
+    gap:.5rem;
+    align-items:center;
+  }
+  .btn-sound{
+    width:44px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;backdrop-filter:blur(6px);
+    transition: transform .12s ease, box-shadow .12s;
+  }
+  .btn-sound:active{transform:translateY(2px)}
+  .btn-sound svg{width:20px;height:20px}
+
+  /* Board wrapper responsive */
+  .board-wrap{
+    display:flex;
+    gap:1rem;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+  }
+
+  /* Info text */
+  .info{
+    font-size:clamp(13px,2.4vw,16px);
+    color:rgba(233,238,248,0.85);
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .turn-indicator{
+    padding:.4rem .8rem;
+    border-radius:999px;
+    background:linear-gradient(90deg, rgba(0,209,255,0.06), rgba(165,91,255,0.04));
+    font-weight:600;
+    display:flex;
+    gap:.6rem;
+    align-items:center;
+    box-shadow:0 6px 20px rgba(165,91,255,0.03);
+  }
+
+  /* Board */
+  .board{
+    width: min(80vw, 520px);
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+    /* maintain square entire board with JS/responsive CSS */
+  }
+  .cell{
+    aspect-ratio: 1 / 1;
+    border-radius:12px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size: clamp(36px, 7.2vw, 68px);
+    font-weight:800;
+    color:transparent;
+    cursor:pointer;
+    user-select:none;
+    position:relative;
+    transition: transform .12s cubic-bezier(.2,.9,.3,1), box-shadow .18s;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.02);
+    overflow:hidden;
+  }
+  .cell:active{transform: translateY(3px) scale(.995)}
+  .cell .mark{
+    position:relative;
+    z-index:2;
+    transition: color .22s ease, transform .22s ease;
+    -webkit-font-smoothing:antialiased;
+  }
+  .cell.x .mark{ color: var(--neon-blue); text-shadow: 0 6px 30px rgba(0,209,255,0.12);}
+  .cell.o .mark{ color: var(--neon-purple); text-shadow: 0 6px 30px rgba(165,91,255,0.12);}
+
+  /* Neon hover glow */
+  .cell::before{
+    content:"";
+    position:absolute;inset:0;border-radius:12px;
+    background: linear-gradient(90deg, rgba(0,209,255,0.02), rgba(165,91,255,0.02));
+    opacity:0; transition:opacity .18s;
+  }
+  .cell:hover::before{opacity:1}
+
+  /* Smooth appear mark */
+  .mark{
+    transform: scale(.6) rotate(-8deg);
+    opacity:0;
+  }
+  .cell.filled .mark{transform: scale(1) rotate(0); opacity:1}
+
+  /* Win overlay / line */
+  .win-line{
+    position:absolute; inset:0; pointer-events:none; z-index:3;
+  }
+  .win-glow{
+    position:absolute; left:0; top:0; right:0; bottom:0; border-radius:12px;
+    box-shadow: 0 0 80px rgba(0,209,255,0.08);
+    opacity:0; transition:opacity .6s;
+  }
+
+  /* Result overlay */
+  .result{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: linear-gradient(180deg, rgba(3,6,12,0.6), rgba(3,6,12,0.5));
+    opacity:0;
+    pointer-events:none;
+    transition: opacity .28s ease;
+    z-index:6;
+  }
+  .result.show{opacity:1; pointer-events:auto}
+  .result-card{
+    background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:14px;
+    padding:20px;
+    text-align:center;
+    width:min(92%,420px);
+    box-shadow: var(--glow);
+    transform:translateY(12px);
+    animation: pop .36s cubic-bezier(.2,.9,.3,1);
+  }
+  @keyframes pop{ from{transform:translateY(28px) scale(.98); opacity:0} to {transform:none; opacity:1} }
+
+  .result h2{font-size: clamp(18px,3.4vw,26px); margin:0 0 10px}
+  .result p{margin:0 0 14px; color:rgba(233,238,248,0.9)}
+
+  .btn{
+    display:inline-flex; align-items:center; gap:.6rem;
+    padding:.6rem .9rem; border-radius:10px; cursor:pointer;
+    font-weight:700; border:none; background:var(--accent); color:#061220;
+    box-shadow: 0 6px 22px rgba(165,91,255,0.12);
+  }
+
+  /* small text controls at bottom */
+  .bottom{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:6px;
+    font-size:12px; color:rgba(233,238,248,0.6);
+  }
+  .muted{opacity:.6}
+
+  /* Responsive tweaking */
+  @media (max-width:420px){
+    .board{gap:8px}
+    .cell{border-radius:10px}
+  }
+
+  /* Winning cell highlight animation */
+  .cell.win {
+    animation: winPulse .9s ease infinite alternate;
+    box-shadow: 0 0 28px rgba(165,91,255,0.09), 0 12px 40px rgba(0,0,0,0.4);
+  }
+  @keyframes winPulse{
+    from{transform:scale(1); filter:brightness(1)}
+    to{transform:scale(1.02) translateY(-3px); filter:brightness(1.06)}
+  }
+
+  /* Soft fade in messages */
+  .fade {
+    opacity:0;
+    transform:translateY(6px);
+    transition: all .32s ease;
+  }
+  .fade.in { opacity:1; transform:none }
+</style>
+</head>
+<body>
+  <div class="container" role="application" aria-label="Tic Tac Toe game">
+    <div class="header">
+      <div class="title" aria-hidden="false">
+        <span class="emoji">🎯</span>
+        <span>Tic Tac Toe - Lawan Komputer</span>
+      </div>
+
+      <div class="controls">
+        <div class="info turn-indicator" id="turnIndicator" aria-live="polite">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Giliranmu: <strong id="playerLabel">X</strong>
+        </div>
+
+        <button class="btn-sound" id="soundToggle" title="Audio On/Off" aria-pressed="false" aria-label="Toggle sound">
+          <!-- speaker icon placeholder -->
+          <svg id="soundOn" viewBox="0 0 24 24" fill="none"><path d="M11 5v14l-6-4H3V9h2l6-4z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 9a4 4 0 010 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <svg id="soundOff" viewBox="0 0 24 24" fill="none" style="display:none"><path d="M11 5v14l-6-4H3V9h2l6-4z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 9l-6 6M13 9l6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board" role="grid" aria-label="Papan permainan Tic Tac Toe">
+        <!-- 9 cells inserted by JS -->
+      </div>
+
+      <div class="bottom">
+        <div class="muted">Klik kotak untuk memilih. AI menggunakan strategi minimax.</div>
+        <div>
+          <button id="resetBtn" class="btn" title="Mulai ulang permainan">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result overlay -->
+    <div class="result" id="resultOverlay" aria-hidden="true">
+      <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+        <h2 id="resultTitle">Hasil</h2>
+        <p id="resultMessage">Pesan</p>
+        <div style="display:flex; gap:10px; justify-content:center;">
+          <button id="playAgain" class="btn">Main Lagi</button>
+          <button id="closeOverlay" class="btn" style="background:transparent; color:var(--neon-blue); box-shadow:none; border:1px solid rgba(255,255,255,0.04)">Tutup</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+/*
+  Tic Tac Toe - single-file
+  - Implementasi minimax AI
+  - WebAudio untuk background & effects (no external files)
+  - Animasi & neon styling
+  - Responsif layout, touch-friendly
+*/
+
+/* ---------- Game state ---------- */
+const HUMAN = 'X';
+const AI = 'O';
+let boardState = Array(9).fill(null); // 0..8
+let currentPlayer = HUMAN;
+let gameOver = false;
+let soundEnabled = true;
+
+/* ---------- DOM ---------- */
+const boardEl = document.getElementById('board');
+const turnIndicator = document.getElementById('turnIndicator');
+const playerLabel = document.getElementById('playerLabel');
+const resultOverlay = document.getElementById('resultOverlay');
+const resultTitle = document.getElementById('resultTitle');
+const resultMessage = document.getElementById('resultMessage');
+const playAgainBtn = document.getElementById('playAgain');
+const closeOverlayBtn = document.getElementById('closeOverlay');
+const resetBtn = document.getElementById('resetBtn');
+const soundToggle = document.getElementById('soundToggle');
+const soundOnSvg = document.getElementById('soundOn');
+const soundOffSvg = document.getElementById('soundOff');
+
+/* ---------- Create cells ---------- */
+for (let i=0;i<9;i++){
+  const div = document.createElement('button');
+  div.className = 'cell';
+  div.setAttribute('role','button');
+  div.setAttribute('aria-label', 'Kotak ' + (i+1));
+  div.dataset.index = i;
+  div.innerHTML = `<span class="mark" aria-hidden="true"></span>`;
+  div.addEventListener('click', onCellClick);
+  boardEl.appendChild(div);
+}
+
+/* ---------- WebAudio: background & fx ---------- */
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let ctx = null;
+let bgGain = null;
+let bgOsc = null;
+let runningBackground = false;
+
+function ensureAudioContext(){
+  if (!ctx) {
+    ctx = new AudioCtx();
+  }
+}
+
+/* start gentle ambient background (simple two-oscillator pad) */
+function startBackground(){
+  if (!AudioCtx) return;
+  ensureAudioContext();
+  if (runningBackground) return;
+  bgGain = ctx.createGain();
+  bgGain.gain.value = 0.02;
+  bgGain.connect(ctx.destination);
+
+  // Two slow oscillators detuned
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  osc1.type = 'sine'; osc2.type='sine';
+  osc1.frequency.value = 110; // low tone
+  osc2.frequency.value = 220;
+  const lfo = ctx.createOscillator();
+  lfo.type = 'sine'; lfo.frequency.value = 0.08;
+  const lfoGain = ctx.createGain(); lfoGain.gain.value = 8;
+  lfo.connect(lfoGain);
+  lfoGain.connect(osc1.frequency);
+  lfoGain.connect(osc2.frequency);
+
+  // gentle stereo movement
+  const panner = ctx.createStereoPanner();
+  panner.pan.value = -0.4;
+  const pannerLfo = ctx.createOscillator();
+  pannerLfo.frequency.value = 0.06;
+  const pannerGain = ctx.createGain(); pannerGain.gain.value = 0.8;
+  pannerLfo.connect(pannerGain);
+  pannerGain.connect(panner.pan);
+
+  osc1.connect(bgGain);
+  osc2.connect(bgGain);
+  bgGain.connect(panner);
+  panner.connect(ctx.destination);
+
+  osc1.start(); osc2.start(); lfo.start(); pannerLfo.start();
+
+  // keep references so we can stop
+  bgOsc = {osc1,osc2,lfo,pannerLfo,panner};
+  runningBackground = true;
+}
+
+/* stop background */
+function stopBackground(){
+  if (!runningBackground || !bgOsc) return;
+  try{
+    bgOsc.osc1.stop(); bgOsc.osc2.stop(); bgOsc.lfo.stop(); bgOsc.pannerLfo.stop();
+  }catch(e){}
+  bgOsc = null;
+  runningBackground = false;
+}
+
+/* Click sound: short beep */
+function playClick(){
+  if (!soundEnabled || !AudioCtx) return;
+  ensureAudioContext();
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = 'square';
+  o.frequency.value = 880;
+  g.gain.value = 0.0001;
+  o.connect(g); g.connect(ctx.destination);
+  const now = ctx.currentTime;
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(0.06, now + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+  o.start(now); o.stop(now + 0.15);
+}
+
+/* Win sound: short rising arpeggio */
+function playWin(){
+  if (!soundEnabled || !AudioCtx) return;
+  ensureAudioContext();
+  const now = ctx.currentTime;
+  const freqs = [440, 660, 880];
+  freqs.forEach((f,i)=>{
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type='sine'; o.frequency.value=f;
+    g.gain.value = 0.0001;
+    o.connect(g); g.connect(ctx.destination);
+    const t = now + i*0.12;
+    g.gain.exponentialRampToValueAtTime(0.08, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    o.start(t); o.stop(t + 0.18);
+  });
+}
+
+/* Draw FX for tie */
+function playTie(){
+  if (!soundEnabled || !AudioCtx) return;
+  ensureAudioContext();
+  const now = ctx.currentTime;
+  const o = ctx.createOscillator(); const g = ctx.createGain();
+  o.type='triangle'; o.frequency.value = 260;
+  o.connect(g); g.connect(ctx.destination);
+  g.gain.value=0.0001;
+  g.gain.exponentialRampToValueAtTime(0.06, now+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, now+0.2);
+  o.start(now); o.stop(now+0.25);
+}
+
+/* ---------- UI update helpers ---------- */
+function updateBoardUI(){
+  for (let i=0;i<9;i++){
+    const cell = boardEl.children[i];
+    const val = boardState[i];
+    const mark = cell.querySelector('.mark');
+    cell.classList.remove('x','o','filled','win');
+    mark.textContent = '';
+    if (val){
+      cell.classList.add(val === 'X' ? 'x' : 'o', 'filled');
+      mark.textContent = val;
+    }
+  }
+}
+
+function setTurn(player){
+  currentPlayer = player;
+  playerLabel.textContent = (player === HUMAN ? 'X' : 'O');
+}
+
+function showResult({title, message, winningIndices=[]}){
+  gameOver = true;
+  // highlight win cells
+  for (const i of winningIndices){
+    const cell = boardEl.children[i];
+    if (cell) cell.classList.add('win');
+  }
+  // show overlay
+  resultTitle.textContent = title;
+  resultMessage.textContent = message;
+  resultOverlay.classList.add('show');
+  resultOverlay.setAttribute('aria-hidden','false');
+  // sound
+  if (winningIndices.length){
+    playWin();
+  } else {
+    playTie();
+  }
+}
+
+/* Hide overlay */
+function hideResult(){
+  resultOverlay.classList.remove('show');
+  resultOverlay.setAttribute('aria-hidden','true');
+  // remove win highlight
+  for (let i=0;i<9;i++) boardEl.children[i].classList.remove('win');
+  gameOver = false;
+}
+
+/* Reset game */
+function resetGame(){
+  boardState = Array(9).fill(null);
+  setTurn(HUMAN);
+  updateBoardUI();
+  hideResult();
+  gameOver = false;
+}
+
+/* ---------- Game logic: check winner & minimax AI ---------- */
+const winPatterns = [
+  [0,1,2],[3,4,5],[6,7,8], // rows
+  [0,3,6],[1,4,7],[2,5,8], // cols
+  [0,4,8],[2,4,6]          // diags
+];
+
+function checkWinner(state){
+  for (const p of winPatterns){
+    const [a,b,c] = p;
+    if (state[a] && state[a] === state[b] && state[a] === state[c]){
+      return { winner: state[a], indices: p.slice() };
+    }
+  }
+  if (state.every(Boolean)) return { winner: 'tie', indices: []};
+  return null;
+}
+
+/* Minimax algorithm - returns best move index for AI */
+function bestMove(state){
+  // If first move and center free, choose center
+  if (state.filter(Boolean).length === 0 && state[4] === null) return 4;
+
+  // If there is immediate winning move for AI or block for human, check quickly
+  for (let i=0;i<9;i++){
+    if (!state[i]){
+      // test AI win
+      state[i] = AI;
+      if (checkWinner(state)?.winner === AI){ state[i] = null; return i; }
+      state[i] = null;
+    }
+  }
+  for (let i=0;i<9;i++){
+    if (!state[i]){
+      state[i] = HUMAN;
+      if (checkWinner(state)?.winner === HUMAN){ state[i] = null; return i; }
+      state[i] = null;
+    }
+  }
+
+  // Full minimax
+  function minimax(s, depth, isMax){
+    const res = checkWinner(s);
+    if (res){
+      if (res.winner === AI) return 10 - depth;
+      else if (res.winner === HUMAN) return depth - 10;
+      else return 0;
+    }
+    if (isMax){
+      let best = -Infinity;
+      for (let i=0;i<9;i++){
+        if (!s[i]){
+          s[i] = AI;
+          const val = minimax(s, depth+1, false);
+          s[i] = null;
+          best = Math.max(best, val);
+        }
+      }
+      return best;
+    } else {
+      let best = Infinity;
+      for (let i=0;i<9;i++){
+        if (!s[i]){
+          s[i] = HUMAN;
+          const val = minimax(s, depth+1, true);
+          s[i] = null;
+          best = Math.min(best, val);
+        }
+      }
+      return best;
+    }
+  }
+
+  let move = -1;
+  let bestVal = -Infinity;
+  for (let i=0;i<9;i++){
+    if (!state[i]){
+      state[i] = AI;
+      const val = minimax(state, 0, false);
+      state[i] = null;
+      if (val > bestVal){
+        bestVal = val; move = i;
+      }
+    }
+  }
+  // fallback: pick random available
+  if (move === -1){
+    const avail = state.map((v,i)=>v?null:i).filter(x=>x!==null);
+    return avail[Math.floor(Math.random()*avail.length)];
+  }
+  return move;
+}
+
+/* ---------- Event handlers ---------- */
+function onCellClick(e){
+  if (gameOver) return;
+  const idx = Number(e.currentTarget.dataset.index);
+  if (boardState[idx]) return; // already filled
+  // player's move
+  boardState[idx] = HUMAN;
+  updateBoardUI();
+  playClick();
+  const status = checkWinner(boardState);
+  if (status){
+    if (status.winner === HUMAN){
+      showResult({title:'Kamu Menang!', message:'Hebat! Kamu mengalahkan komputer.', winningIndices: status.indices});
+    } else if (status.winner === 'tie'){
+      showResult({title:'Seri!', message:'Permainan berakhir seri.', winningIndices: []});
+    }
+    return;
+  }
+  // AI move after small delay for UX
+  setTurn(AI);
+  setTimeout(()=> {
+    // ensure audio context resumed on user interaction if needed
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    const aiIdx = bestMove(boardState.slice());
+    if (aiIdx !== null && aiIdx !== undefined){
+      boardState[aiIdx] = AI;
+      updateBoardUI();
+      playClick();
+    }
+    const status2 = checkWinner(boardState);
+    if (status2){
+      if (status2.winner === AI){
+        showResult({title:'Komputer Menang!', message:'Sayang sekali, komputer menang.', winningIndices: status2.indices});
+      } else if (status2.winner === 'tie'){
+        showResult({title:'Seri!', message:'Permainan berakhir seri.', winningIndices: []});
+      }
+    } else {
+      setTurn(HUMAN);
+    }
+  }, 420);
+}
+
+/* Overlay buttons */
+playAgainBtn.addEventListener('click', () => { resetGame(); });
+closeOverlayBtn.addEventListener('click', () => { hideResult(); });
+
+resetBtn.addEventListener('click', () => { resetGame(); });
+
+/* Sound toggle */
+function updateSoundUI(){
+  soundToggle.setAttribute('aria-pressed', String(soundEnabled));
+  soundOnSvg.style.display = soundEnabled ? 'block':'none';
+  soundOffSvg.style.display = soundEnabled ? 'none':'block';
+  if (soundEnabled){
+    // start background (but require resume on first user gesture)
+    try{ startBackground(); }catch(e){}
+  } else {
+    stopBackground();
+  }
+}
+soundToggle.addEventListener('click', async () => {
+  // Unlock audio context on first user gesture
+  ensureAudioContext();
+  if (ctx && ctx.state === 'suspended'){
+    try{ await ctx.resume(); }catch(e){}
+  }
+  soundEnabled = !soundEnabled;
+  updateSoundUI();
+});
+
+/* Ensure background starts muted & only after user gesture to comply with browsers:
+   We'll start/stop based on soundEnabled; by default soundEnabled true but AudioContext won't start until user clicks sound toggle or a cell (we resume ctx on first play in click handlers).
+*/
+updateSoundUI();
+
+/* Resume audio on first board click if background not running and sound enabled */
+boardEl.addEventListener('click', async ()=>{
+  if (!AudioCtx) return;
+  ensureAudioContext();
+  if (ctx.state === 'suspended') {
+    try{ await ctx.resume(); }catch(e){}
+  }
+  if (soundEnabled && !runningBackground){
+    startBackground();
+  }
+});
+
+/* ---------- Accessibility: keyboard control ---------- */
+boardEl.addEventListener('keydown', (e)=>{
+  const active = document.activeElement;
+  if (active && active.classList.contains('cell') && (e.key === 'Enter' || e.key === ' ')){
+    e.preventDefault();
+    active.click();
+  }
+});
+
+/* ---------- Init ---------- */
+resetGame();
+
+/* ---------- Extra: small flashy effect when a player wins (color sweep) ---------- */
+/* The overlay handles messaging. For added neon pulse, add small temporary gradient on winning cells handled via CSS class .win (done). */
+
+/* Ensure cells are focusable for keyboard users */
+Array.from(boardEl.children).forEach(c=>{
+  c.tabIndex = 0;
+});
+
+/* On load, polite hint: resume audio only after interaction - show a subtle hint if user hasn't interacted in 3s */
+let hintTimeout = setTimeout(()=> {
+  // no-op: we avoid showing intrusive UI; browsers require interaction anyway.
+},3000);
+
+</script>
+</body>
+</html>
+
+Hal-hal penting & catatan singkat
+
+AI menggunakan algoritma minimax (dengan beberapa optimasi awal) — kuat dan tidak mudah dikalahkan.
+
+Audio dihasilkan memakai WebAudio API (tidak perlu file). Karena kebijakan browser, audio akan mulai saat pengguna berinteraksi (klik tombol suara atau kotak permainan). Tombol 🔊/🔇 akan mengaktifkan/mematikan musik & efek.
+
+Responsif: ukuran papan mengikuti min(80vw, 520px) dan tiap kotak pakai aspect-ratio:1 sehingga tetap kotak di semua layar. Font dan jarak pakai clamp() agar proporsional.
+
+Semua kode ditulis dengan komentar singkat — mudah dibaca dan dimodifikasi.
+
+
+Kalau mau, aku bisa:
+
+Tambahkan level kesulitan (mudah/sulit) — mis. mudah = AI pilih langkah acak/heuristik, sulit = minimax.
+
+Ganti musik menjadi file MP3/OGG yang kamu punya (aku bisa bantu memasukkan base64 atau URL).
+
+Menyesuaikan warna, efek, atau menambahkan scoreboard.
+
+
+Mau dilakukan apa selanjutnya?
